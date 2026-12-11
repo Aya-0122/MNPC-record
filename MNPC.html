@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>フィールド記録帳</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#243044;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;padding:24px}main{max-width:1200px;margin:auto}
+header{margin-bottom:20px}h1{margin:0 0 6px;font-size:1.7rem}p{margin:0;color:#667085}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin:16px 0;box-shadow:0 3px 12px #1f293708}
+.form-grid{display:grid;grid-template-columns:repeat(7,minmax(115px,1fr));gap:10px;align-items:end}
+label{display:block;font-size:.85rem;font-weight:650;margin-bottom:6px}
+input{width:100%;min-width:0;padding:11px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+input:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:650;cursor:pointer}
+.primary{background:#2563eb;color:white}.secondary{background:#e8eef7;color:#243044}
+.danger{background:#fee2e2;color:#991b1b;padding:7px 10px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:11px 10px;border-bottom:1px solid #e5eaf1;text-align:left;white-space:nowrap}
+th{background:#f8fafc;font-size:.88rem}td{font-size:.93rem}
+.empty{text-align:center;color:#7b8798;padding:30px}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.count{font-size:.9rem;color:#667085}.note{font-size:.85rem;color:#667085;margin-top:10px}
+@media(max-width:1000px){.form-grid{grid-template-columns:repeat(4,minmax(130px,1fr))}}
+@media(max-width:620px){body{padding:14px}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}h1{font-size:1.4rem}}
+</style>
+</head>
+<body><main>
+<header><h1>フィールド記録帳</h1><p>7項目を入力して記録。あとからCSV形式で書き出してExcelで開けます。</p></header>
+<section class="panel">
+<h2>記録を追加</h2>
+<form id="entryForm"><div class="form-grid">
+<div><label for="area">エリア</label><input id="area" name="area" autocomplete="off"></div>
+<div><label for="continent">大陸</label><input id="continent" name="continent" autocomplete="off"></div>
+<div><label for="map">マップ名</label><input id="map" name="map" autocomplete="off"></div>
+<div><label for="name">名前</label><input id="name" name="name" autocomplete="off"></div>
+<div><label for="monster">モンスター</label><input id="monster" name="monster" autocomplete="off"></div>
+<div><label for="monsterType">モンス種類</label><input id="monsterType" name="monsterType" autocomplete="off"></div>
+<div><label for="job">職業</label><input id="job" name="job" autocomplete="off"></div>
+</div><div class="actions">
+<button class="primary" type="submit">＋ 記録を追加</button><button class="secondary" type="reset">入力をクリア</button>
+</div></form>
+<p class="note">記録はこのブラウザ内に自動保存されます。CSVを書き出すまでは別端末とは同期されません。</p>
+</section>
+<section class="panel">
+<div class="topline"><div><h2 style="margin:0 0 4px">記録一覧</h2><div class="count" id="count">0件</div></div>
+<div class="actions" style="margin:0"><button class="primary" id="exportBtn" type="button">CSVを書き出す</button><button class="secondary" id="clearBtn" type="button">すべて削除</button></div></div>
+<div class="table-wrap" style="margin-top:14px"><table>
+<thead><tr><th>エリア</th><th>大陸</th><th>マップ名</th><th>名前</th><th>モンスター</th><th>モンス種類</th><th>職業</th><th>操作</th></tr></thead>
+<tbody id="records"></tbody></table><div id="empty" class="empty">まだ記録がありません。上のフォームから追加してください。</div></div>
+</section></main>
+<script>
+const STORAGE_KEY="field-record-book-v1";
+const fields=[["area","エリア"],["continent","大陸"],["map","マップ名"],["name","名前"],["monster","モンスター"],["monsterType","モンス種類"],["job","職業"]];
+let records=[];try{records=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(!Array.isArray(records))records=[];}catch{records=[];}
+const form=document.getElementById("entryForm"),tbody=document.getElementById("records"),empty=document.getElementById("empty"),count=document.getElementById("count");
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(records));}
+function render(){tbody.replaceChildren();records.forEach((r,i)=>{const tr=document.createElement("tr");fields.forEach(([k])=>{const td=document.createElement("td");td.textContent=r[k]||"";tr.appendChild(td);});const td=document.createElement("td"),b=document.createElement("button");b.className="danger";b.type="button";b.textContent="削除";b.addEventListener("click",()=>{if(confirm("この記録を削除しますか？")){records.splice(i,1);save();render();}});td.appendChild(b);tr.appendChild(td);tbody.appendChild(tr);});empty.style.display=records.length?"none":"block";count.textContent=records.length+"件";}
+form.addEventListener("submit",e=>{e.preventDefault();const r={};fields.forEach(([k])=>r[k]=form.elements[k].value.trim());if(fields.every(([k])=>!r[k])){alert("少なくとも1項目入力してください。");return;}records.push(r);save();render();form.reset();document.getElementById("area").focus();});
+document.getElementById("exportBtn").addEventListener("click",()=>{if(!records.length){alert("書き出す記録がありません。");return;}const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const rows=[fields.map(([,v])=>v),...records.map(r=>fields.map(([k])=>r[k]||""))];const csv="\uFEFF"+rows.map(row=>row.map(q).join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="フィールド記録_"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);});
+document.getElementById("clearBtn").addEventListener("click",()=>{if(records.length&&confirm("すべての記録を削除します。この操作は元に戻せません。CSVでバックアップしましたか？")){records=[];save();render();}});
+render();
+</script></body></html>
